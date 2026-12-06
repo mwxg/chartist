@@ -7,6 +7,7 @@ qt_standard_project_setup()
 
 qt_add_executable(chartist WIN32 
     src/main.cpp
+    src/mainwindow.cpp
 )
 
 target_compile_features(chartist PRIVATE cxx_std_20)
