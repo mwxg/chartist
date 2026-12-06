@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QImage>
 
 class QLabel;
 
@@ -11,4 +12,8 @@ public:
 private:
     QLabel *targetPreview;
     QLabel *reconstructionPreview;
+
+    void openImage();
+
+    QImage targetImage;
 };

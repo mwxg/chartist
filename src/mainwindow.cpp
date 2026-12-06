@@ -5,6 +5,14 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QLabel>
+#include <QAction>
+#include <QFileDialog>
+#include <QImageReader>
+#include <QKeySequence>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPixmap>
 
 MainWindow::MainWindow() {
     setWindowTitle(QApplication::applicationName());
@@ -32,4 +40,44 @@ MainWindow::MainWindow() {
     panesLayout->addLayout(targetLayout, 1);
     panesLayout->addLayout(reconstructionLayout, 1);
     setCentralWidget(centralWidget);
+
+    auto *fileMenu = menuBar()->addMenu(tr("&File"));
+    auto *openAction = fileMenu->addAction(tr("&Open Image…"));
+    openAction->setShortcut(QKeySequence::Open);
+
+    connect(openAction, &QAction::triggered, this, &MainWindow::openImage);
+}
+
+void MainWindow::openImage() {
+    const QString filePath = QFileDialog::getOpenFileName(
+        this,
+        tr("Open Image"),
+        QString(),
+        tr("Images (*.png *.jpg *.jpeg);;All files (*)")
+    );
+
+    // keep the current target if the file picker is canceled
+    if (filePath.isEmpty()) {
+        return;
+    }
+
+    QImageReader reader(filePath);
+
+    // respect the orientation stored in the image metadata
+    reader.setAutoTransform(true);
+    
+    const QImage loadedImage = reader.read();
+
+    if (loadedImage.isNull()) {
+        QMessageBox::warning(this, tr("Could not open image"), reader.errorString());
+        return;
+    }
+
+    // keep the full-resolution image and scale only the preview
+    targetImage = loadedImage;
+    targetPreview->setPixmap(QPixmap::fromImage(targetImage).scaled(
+        targetPreview->contentsRect().size(),
+        Qt::KeepAspectRatio,
+        Qt::SmoothTransformation
+    ));
 }
