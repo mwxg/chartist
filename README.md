@@ -1,24 +1,28 @@
-# Chartist
+﻿# Chartist
 
-Chartist is a desktop app in development for turning images, animated GIFs, and videos into ASCII art. It converts each image or frame into a grid of characters, using lighter and denser characters to represent different shades.
+Chartist is a C++ desktop app in development that reconstructs a still image by layering colored characters on a canvas. Inspired by Geometrize, it will build the approximation one glyph at a time and update the preview after each placement so you can watch the image take shape. Each glyph can have its own position, size, and rotation, and glyphs can overlap.
 
-## Planned features
+The first implementation will use Latin letters and special characters such as punctuation and symbols. Additional character sets are planned for later.
 
-- Open a still image and preview the ASCII result as you adjust the output width.
-- Save still-image conversions as plain text.
-- Convert animated GIFs and videos frame by frame for animated ASCII playback.
+## Project status
 
-## Development
+The current prototype opens a Qt window with an ASCII preview placeholder from the earlier project concept. Image loading, glyph placement, and the progressive preview are planned features. The project uses C++20, Qt 6 Widgets, and CMake, with Windows and MSVC 2022 x64 as the initial development target.
 
-Chartist is planned as a C++20 application using Qt 6 Widgets for the desktop interface and CMake for builds. The initial development target is Windows with MSVC 2022 x64.
+## How reconstruction will work
 
-The first milestone is a working still-image converter with a live preview and text export. GIF and video support will follow.
+1. Load a target image and start with a blank canvas of the same size.
+2. Rasterize font glyphs into reusable alpha masks that describe how much of each pixel a glyph covers.
+3. Generate candidate placements and use hill climbing to refine them. Test changes to the character, position, size, and rotation, and fit the candidate's color to the target pixels it covers.
+4. Score each candidate by how much it reduces the squared color error in the pixels it affects.
+5. Blend the best candidate into the canvas if it improves the match, refresh the preview, and repeat until the character limit is reached or the search finds no improvement.
+
+Caching glyph masks avoids repeated font rasterization. Scoring only affected pixels and compositing into a persistent image buffer lets Chartist build on previous placements without redrawing them at each step. Implementing the optimizer and pixel compositing in C++ is part of the learning goal for the project.
 
 ## Build and run on Windows
 
-Install Visual Studio 2022 with **Desktop development with C++**, CMake 3.24 or later, and the Qt 6 **MSVC 2022 64-bit** desktop package. The supplied preset uses `C:/Qt/6.12.1/msvc2022_64`. If your Qt path differs, create a local `CMakeUserPresets.json` preset that inherits from `windows-msvc` and overrides `CMAKE_PREFIX_PATH`.
+Install Visual Studio 2022 with the **Desktop development with C++** workload, CMake 3.24 or later, and the Qt 6 **MSVC 2022 64-bit** desktop package. The supplied preset uses `C:/Qt/6.12.1/msvc2022_64`. If Qt is installed elsewhere, create a local configure preset in `CMakeUserPresets.json` that inherits from `windows-msvc` and overrides `CMAKE_PREFIX_PATH`, along with a Debug build preset that uses your local configure preset.
 
-In VS Code with CMake Tools, open the repository and select the `windows-msvc` configure preset and `windows-debug` build preset. Build, then run the `chartist` target. From PowerShell in the repository root, the equivalent commands are
+With the supplied presets, run these commands from the repository root in PowerShell.
 
 ```powershell
 cmake --preset windows-msvc
@@ -26,6 +30,4 @@ cmake --build --preset windows-debug
 .\build\windows-msvc\Debug\chartist.exe
 ```
 
-The starter window shows a placeholder for the ASCII preview.
-
-VS Code gets the Qt and MSVC include paths from CMake Tools. If IntelliSense reports missing headers on first open, select the `windows-msvc` configure preset and run **CMake: Configure** from the Command Palette.
+In VS Code with CMake Tools, select the `windows-msvc` configure preset and the `windows-debug` build preset, then build and run the `chartist` target. If IntelliSense reports missing Qt headers, run **CMake: Configure** from the Command Palette.
