@@ -39,6 +39,10 @@ MainWindow::MainWindow() {
     reconstructionPreview->setFrameShape(QFrame::StyledPanel);
     reconstructionLayout->addWidget(reconstructionPreview, 1);
 
+    // let the panes shrink even when they hold larger pixmaps
+    targetPreview->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    reconstructionPreview->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+
     // give both panes the same horizontal stretch
     panesLayout->addLayout(targetLayout, 1);
     panesLayout->addLayout(reconstructionLayout, 1);
@@ -77,11 +81,47 @@ void MainWindow::openImage() {
         return;
     }
 
-    // keep the full-resolution image and scale only the preview
+    QImage blankCanvas(loadedImage.size(), QImage::Format_RGB32);
+    if (blankCanvas.isNull()) {
+        QMessageBox::warning(
+            this,
+            tr("Could not create canvas"),
+            tr("There was not enough memory to create the reconstruction canvas.")
+        );
+        return;
+    }
+
+    blankCanvas.fill(Qt::white);
+
+    // replace both images after the target and canvas are ready
     targetImage = loadedImage;
-    targetPreview->setPixmap(QPixmap::fromImage(targetImage).scaled(
-        targetPreview->contentsRect().size(),
-        Qt::KeepAspectRatio,
-        Qt::SmoothTransformation
-    ));
+    reconstructionImage = blankCanvas;
+    updatePreviews();
+}
+
+void MainWindow::updatePreviews() {
+    if (targetImage.isNull()) {
+        return;
+    }
+
+    // fit both images within the space available in both panes
+    const QSize previewSize = targetPreview->contentsRect().size().boundedTo(
+        reconstructionPreview->contentsRect().size()
+    );
+
+    if (previewSize.isEmpty()) {
+        return;
+    }
+
+    targetPreview->setPixmap(QPixmap::fromImage(targetImage.scaled(
+        previewSize, Qt::KeepAspectRatio, Qt::SmoothTransformation
+    )));
+    reconstructionPreview->setPixmap(QPixmap::fromImage(reconstructionImage.scaled(
+        previewSize, Qt::KeepAspectRatio, Qt::SmoothTransformation
+    )));
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event) {
+    QMainWindow::resizeEvent(event);
+    updatePreviews();
 }
