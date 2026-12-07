@@ -16,7 +16,7 @@
 
 MainWindow::MainWindow() {
     setWindowTitle(QApplication::applicationName());
-    resize(800, 500);
+    resize(1500, 800);
 
     auto *centralWidget = new QWidget(this);
     auto *panesLayout = new QHBoxLayout(centralWidget);
