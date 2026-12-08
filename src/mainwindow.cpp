@@ -71,7 +71,7 @@ MainWindow::MainWindow() {
     placementTimer = new QTimer(this);
     placementTimer->setInterval(100);
 
-    connect(startAction, &QAction::triggered, this, &MainWindow::placeNextGlyph);
+    connect(startAction, &QAction::triggered, this, &MainWindow::startReconstruction);
     connect(stopAction, &QAction::triggered, this, [this] {
         stopReconstruction();
         statusBar()->showMessage(tr("Stopped after %n placements(s).", nullptr, placedGlyphCount));
