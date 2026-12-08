@@ -42,3 +42,42 @@ QImage rasterizeGlyph(const QString &glyph, const QFont &font) {
 
     return mask;
 }
+
+void compositeGlyph(
+    QImage &canvas,
+    const QImage &mask,
+    QRgb color,
+    const QPoint &position
+) {
+    if (canvas.format() != QImage::Format_RGB32 || mask.isNull()) {
+        return;
+    }
+
+    // limit the blend to pixels inside the canvas
+    const QRect placement(position, mask.size());
+    const QRect overlap = placement.intersected(canvas.rect());
+
+    if (overlap.isEmpty()) {
+        return;
+    }
+
+    for (int y = overlap.top(); y <= overlap.bottom(); y++) {
+        for (int x = overlap.left(); x <= overlap.right(); x++) {
+            // map the canvas pixel back to the original mask
+            const int alpha = qAlpha(mask.pixel(x - position.x(), y - position.y()));
+            if (alpha == 0) {
+                continue;
+            }
+
+            const QRgb background = canvas.pixel(x, y);
+            const int remaining = 255 - alpha;
+
+            // blend each channel and round to the nearest integer
+            const int red = (qRed(color) * alpha + qRed(background) * remaining + 127) / 255;
+            const int green = (qGreen(color) * alpha + qGreen(background) * remaining + 127) / 255;
+            const int blue = (qBlue(color) * alpha + qBlue(background) * remaining + 127) / 255;
+
+            canvas.setPixel(x, y, qRgb(red, green, blue));
+        }
+    }
+}
