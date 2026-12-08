@@ -8,6 +8,7 @@
 #include <QFontMetrics>
 #include <QPainter>
 #include <QString>
+#include <QRandomGenerator>
 
 namespace {
 
@@ -205,53 +206,42 @@ qint64 scoreGlyphPlacement(
     return improvement;
 }
 
-bool placeGlyphOnGrid(
+bool placeGlyphRandomly(
     const QImage &target,
     QImage &canvas,
-    const QImage &mask
+    const QImage &mask,
+    int candidateCount
 ) {
     if (target.isNull() || target.size() != canvas.size()
-        || canvas.format() != QImage::Format_RGB32 || mask.isNull()) {
+        || canvas.format() != QImage::Format_RGB32 || mask.isNull()
+        || candidateCount <= 0) {
         return false;
     }
 
-    // find the last position where the mask fits on each axis
     const int maxX = std::max(0, canvas.width() - mask.width());
     const int maxY = std::max(0, canvas.height() - mask.height());
-
-    // use up to five distinct positions on each axis
-    constexpr int gridIntervals = 4;
-    const int xIntervals = std::min(gridIntervals, maxX);
-    const int yIntervals = std::min(gridIntervals, maxY);
+    auto &random = *QRandomGenerator::global();
 
     qint64 bestScore = 0;
     QPoint bestPosition;
     QRgb bestColor = 0;
 
-    for (int row = 0; row <= yIntervals; ++row) {
-        const int y = static_cast<int>(
-            qint64(row) * maxY / std::max(1, yIntervals)
-        );
+    for (int candidate = 0; candidate < candidateCount; ++candidate) {
+        // include the last position on each axis
+        const int x = random.bounded(maxX + 1);
+        const int y = random.bounded(maxY + 1);
+        const QPoint position(x, y);
 
-        for (int column = 0; column <= xIntervals; ++column) {
-            const int x = static_cast<int>(
-                qint64(column) * maxX / std::max(1, xIntervals)
-            );
+        const auto color = estimateGlyphColor(target, canvas, mask, position);
+        if (!color) {
+            continue;
+        }
 
-            const QPoint position(x, y);
-
-            const auto estimatedColor = estimateGlyphColor(target, canvas, mask, position);
-            if (!estimatedColor) {
-                continue;
-            }
-
-            const qint64 score = scoreGlyphPlacement(target, canvas, mask, *estimatedColor, position);
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestPosition = position;
-                bestColor = *estimatedColor;
-            }
+        const qint64 score = scoreGlyphPlacement(target, canvas, mask, *color, position);
+        if (score > bestScore) {
+            bestScore = score;
+            bestPosition = position;
+            bestColor = *color;
         }
     }
 

@@ -174,7 +174,9 @@ void MainWindow::placeOneGlyph() {
 }
 
 bool MainWindow::tryPlaceGlyph(const QImage &mask) {
-    if (!placeGlyphOnGrid(targetImage, reconstructionImage, mask)) {
+    constexpr int candidateCount = 100;
+
+    if (!placeGlyphRandomly(targetImage, reconstructionImage, mask, candidateCount)) {
         return false;
     }
 
@@ -208,7 +210,7 @@ void MainWindow::startReconstruction() {
 }
 
 void MainWindow::placeNextGlyph() {
-    constexpr int placementLimit = 25;
+    constexpr int placementLimit = 100;
 
     if (!tryPlaceGlyph(runMask)) {
         stopReconstruction();

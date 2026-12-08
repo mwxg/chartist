@@ -26,9 +26,10 @@ qint64 scoreGlyphPlacement(
     const QPoint &position
 );
 
-// try a small grid and apply the best placement if it improves the match
-bool placeGlyphOnGrid(
+// sample random positions and apply the best improving placement
+bool placeGlyphRandomly(
     const QImage &target,
     QImage &canvas,
-    const QImage &mask
+    const QImage &mask,
+    int candidateCount
 );
