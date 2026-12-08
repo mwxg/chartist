@@ -106,3 +106,47 @@ void compositeGlyph(
         }
     }
 }
+
+qint64 scoreGlyphPlacement(
+    const QImage &target,
+    const QImage &canvas,
+    const QImage &mask,
+    QRgb color,
+    const QPoint &position
+) {
+    if (target.isNull() || target.size() != canvas.size()
+        || canvas.format() != QImage::Format_RGB32 || mask.isNull()) {
+            return 0;
+    }
+
+    // score only the part of the mask inside the canvas
+    const QRect placement(position, mask.size());
+    const QRect overlap = placement.intersected(canvas.rect());
+
+    if (overlap.isEmpty()) {
+        return 0;
+    }
+
+    qint64 improvement = 0;
+
+    for (int y = overlap.top(); y <= overlap.bottom(); y++) {
+        for (int x = overlap.left(); x <= overlap.right(); x++) {
+            // map canvas coordinates back to the mask using the original placement
+            const int alpha = qAlpha(mask.pixel(x - position.x(), y - position.y()));
+
+            if (alpha == 0) {
+                continue;
+            }
+
+            const QRgb desired = target.pixelColor(x, y).rgb();
+            const QRgb before = canvas.pixel(x, y);
+            // predict the compositor's pixel value without changing the canvas
+            const QRgb after = blendPixel(before, color, alpha);
+
+            // add any error reduction and subtract any error increase
+            improvement += squaredRgbError(before, desired) - squaredRgbError(after, desired);
+        }
+    }
+
+    return improvement;
+}

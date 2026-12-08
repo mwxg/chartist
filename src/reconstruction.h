@@ -16,3 +16,12 @@ void compositeGlyph(
     QRgb color,
     const QPoint &position
 );
+
+// return the reduction in squared rgb error for a proposed placement
+qint64 scoreGlyphPlacement(
+    const QImage &target,
+    const QImage &canvas,
+    const QImage &mask,
+    QRgb color,
+    const QPoint &position
+);
