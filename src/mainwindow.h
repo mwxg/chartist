@@ -31,7 +31,7 @@ private:
 
     // apply the best improving glyph placement on the grid and refresh the preview
     // return true if a glyph was placed
-    bool tryPlaceGlyph(const QImage &mask, QRgb color);
+    bool tryPlaceGlyph(const QImage &mask);
 
     QAction *startAction = nullptr;
     QAction *stopAction = nullptr;

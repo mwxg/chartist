@@ -1,6 +1,8 @@
 #include "reconstruction.h"
 
 #include <algorithm>
+#include <cmath>
+#include <optional>
 
 #include <QFont>
 #include <QFontMetrics>
@@ -28,6 +30,56 @@ int squaredRgbError(QRgb pixel, QRgb target) {
     const int blue = qBlue(pixel) - qBlue(target);
 
     return red * red + green * green + blue * blue;
+}
+
+std::optional<QRgb> estimateGlyphColor(
+    const QImage &target,
+    const QImage &canvas,
+    const QImage &mask,
+    const QPoint &position
+) {
+    const QRect placement(position, mask.size());
+    const QRect overlap = placement.intersected(canvas.rect());
+
+    if (overlap.isEmpty()) {
+        return std::nullopt;
+    }
+
+    double coverageSquaredSum = 0.0;
+    double redSum = 0.0;
+    double greenSum = 0.0;
+    double blueSum = 0.0;
+
+    for (int y = overlap.top(); y <= overlap.bottom(); ++y) {
+        for (int x = overlap.left(); x <= overlap.right(); ++x) {
+            const int alpha = qAlpha(mask.pixel(x - position.x(), y - position.y()));
+            if (alpha == 0) {
+                continue;
+            }
+
+            const double coverage = alpha / 255.0;
+            const double remaining = 1.0 - coverage;
+            const QRgb desired = target.pixelColor(x, y).rgb();
+            const QRgb background = canvas.pixel(x, y);
+
+            // subtract the part of the canvas that will still show through
+            redSum += coverage * (qRed(desired) - remaining * qRed(background));
+            greenSum += coverage * (qGreen(desired) - remaining * qGreen(background));
+            blueSum += coverage * (qBlue(desired) - remaining * qBlue(background));
+            coverageSquaredSum += coverage * coverage;
+        }
+    }
+
+    if (coverageSquaredSum == 0.0) {
+        return std::nullopt;
+    }
+
+    const auto fitChannel = [coverageSquaredSum](double sum) {
+        const double fitted = std::clamp(sum / coverageSquaredSum, 0.0, 255.0);
+        return static_cast<int>(std::lround(fitted));
+    };
+
+    return qRgb(fitChannel(redSum), fitChannel(greenSum), fitChannel(blueSum));
 }
 
 } // namespace
@@ -156,8 +208,7 @@ qint64 scoreGlyphPlacement(
 bool placeGlyphOnGrid(
     const QImage &target,
     QImage &canvas,
-    const QImage &mask,
-    QRgb color
+    const QImage &mask
 ) {
     if (target.isNull() || target.size() != canvas.size()
         || canvas.format() != QImage::Format_RGB32 || mask.isNull()) {
@@ -175,6 +226,7 @@ bool placeGlyphOnGrid(
 
     qint64 bestScore = 0;
     QPoint bestPosition;
+    QRgb bestColor = 0;
 
     for (int row = 0; row <= yIntervals; ++row) {
         const int y = static_cast<int>(
@@ -187,11 +239,18 @@ bool placeGlyphOnGrid(
             );
 
             const QPoint position(x, y);
-            const qint64 score = scoreGlyphPlacement(target, canvas, mask, color, position);
+
+            const auto estimatedColor = estimateGlyphColor(target, canvas, mask, position);
+            if (!estimatedColor) {
+                continue;
+            }
+
+            const qint64 score = scoreGlyphPlacement(target, canvas, mask, *estimatedColor, position);
 
             if (score > bestScore) {
                 bestScore = score;
                 bestPosition = position;
+                bestColor = *estimatedColor;
             }
         }
     }
@@ -200,6 +259,6 @@ bool placeGlyphOnGrid(
         return false;
     }
 
-    compositeGlyph(canvas, mask, color, bestPosition);
+    compositeGlyph(canvas, mask, bestColor, bestPosition);
     return true;
 }

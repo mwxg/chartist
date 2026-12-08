@@ -165,8 +165,7 @@ void MainWindow::placeOneGlyph() {
         return;
     }
 
-    const QRgb black = qRgb(0, 0, 0);
-    if (!tryPlaceGlyph(mask, black)) {
+    if (!tryPlaceGlyph(mask)) {
         statusBar()->showMessage(tr("No improving placement found."));
         return;
     }
@@ -174,8 +173,8 @@ void MainWindow::placeOneGlyph() {
     statusBar()->clearMessage();
 }
 
-bool MainWindow::tryPlaceGlyph(const QImage &mask, QRgb color) {
-    if (!placeGlyphOnGrid(targetImage, reconstructionImage, mask, color)) {
+bool MainWindow::tryPlaceGlyph(const QImage &mask) {
+    if (!placeGlyphOnGrid(targetImage, reconstructionImage, mask)) {
         return false;
     }
 
@@ -211,7 +210,7 @@ void MainWindow::startReconstruction() {
 void MainWindow::placeNextGlyph() {
     constexpr int placementLimit = 25;
 
-    if (!tryPlaceGlyph(runMask, qRgb(0, 0, 0))) {
+    if (!tryPlaceGlyph(runMask)) {
         stopReconstruction();
         statusBar()->showMessage(
             tr("No improving placement found after %n placement(s).", nullptr, placedGlyphCount)

@@ -30,6 +30,5 @@ qint64 scoreGlyphPlacement(
 bool placeGlyphOnGrid(
     const QImage &target,
     QImage &canvas,
-    const QImage &mask,
-    QRgb color
+    const QImage &mask
 );
