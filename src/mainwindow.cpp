@@ -16,6 +16,7 @@
 #include <QPixmap>
 #include <QFont>
 #include <QStatusBar>
+#include <QTimer>
 
 MainWindow::MainWindow() {
     setWindowTitle(QApplication::applicationName());
@@ -63,6 +64,21 @@ MainWindow::MainWindow() {
     placeGlyphAction->setEnabled(false);
 
     connect(placeGlyphAction, &QAction::triggered, this, &MainWindow::placeOneGlyph);
+
+    startAction = reconstructionMenu->addAction(tr("&Start"));
+    stopAction = reconstructionMenu->addAction(tr("S&top")); // use t as mnemonic cause start already uses s
+
+    placementTimer = new QTimer(this);
+    placementTimer->setInterval(100);
+
+    connect(startAction, &QAction::triggered, this, &MainWindow::placeNextGlyph);
+    connect(stopAction, &QAction::triggered, this, [this] {
+        stopReconstruction();
+        statusBar()->showMessage(tr("Stopped after %n placements(s).", nullptr, placedGlyphCount));
+    });
+    connect(placementTimer, &QTimer::timeout, this, &MainWindow::placeNextGlyph);
+
+    updatePlacementActions();
 }
 
 void MainWindow::openImage() {
@@ -163,4 +179,13 @@ bool MainWindow::tryPlaceGlyph(const QImage &mask, QRgb color) {
 
     updatePreviews();
     return true;
+}
+
+void MainWindow::updatePlacementActions() {
+    const bool hasCanvas = !reconstructionImage.isNull();
+    const bool running = placementTimer->isActive();
+
+    placeGlyphAction->setEnabled(hasCanvas && !running);
+    startAction->setEnabled(hasCanvas && !running);
+    stopAction->setEnabled(running);
 }
