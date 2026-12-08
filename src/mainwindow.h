@@ -5,6 +5,7 @@
 
 class QLabel;
 class QResizeEvent;
+class QAction;
 
 class MainWindow : public QMainWindow {
 public:
@@ -22,4 +23,8 @@ private:
 
     QImage targetImage;
     QImage reconstructionImage;
+
+    QAction *placeGlyphAction = nullptr;
+
+    void placeOneGlyph();
 };

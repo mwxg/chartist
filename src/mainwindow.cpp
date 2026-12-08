@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "reconstruction.h"
 
 #include <QApplication>
 #include <QHBoxLayout>
@@ -13,6 +14,8 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPixmap>
+#include <QFont>
+#include <QStatusBar>
 
 MainWindow::MainWindow() {
     setWindowTitle(QApplication::applicationName());
@@ -54,6 +57,12 @@ MainWindow::MainWindow() {
 
     // use the same handler for the menu action and its keyboard shortcut
     connect(openAction, &QAction::triggered, this, &MainWindow::openImage);
+
+    auto *reconstructionMenu = menuBar()->addMenu(tr("&Reconstruction"));
+    placeGlyphAction = reconstructionMenu->addAction(tr("&Place One Glyph"));
+    placeGlyphAction->setEnabled(false);
+
+    connect(placeGlyphAction, &QAction::triggered, this, &MainWindow::placeOneGlyph);
 }
 
 void MainWindow::openImage() {
@@ -96,6 +105,7 @@ void MainWindow::openImage() {
     // replace both images after the target and canvas are ready
     targetImage = loadedImage;
     reconstructionImage = blankCanvas;
+    placeGlyphAction->setEnabled(true);
     updatePreviews();
 }
 
@@ -123,5 +133,25 @@ void MainWindow::updatePreviews() {
 
 void MainWindow::resizeEvent(QResizeEvent *event) {
     QMainWindow::resizeEvent(event);
+    updatePreviews();
+}
+
+void MainWindow::placeOneGlyph() {
+    QFont glyphFont = font();
+    glyphFont.setPixelSize(48);
+
+    const QImage mask = rasterizeGlyph(QStringLiteral("A"), glyphFont);
+    if (mask.isNull()) {
+        statusBar()->showMessage(tr("Could not rasterize the glyph."), 3000);
+        return;
+    }
+
+    const QRgb black = qRgb(0, 0, 0);
+    if (!placeGlyphOnGrid(targetImage, reconstructionImage, mask, black)) {
+        statusBar()->showMessage(tr("No improving placement found."), 3000);
+        return;
+    }
+
+    statusBar()->clearMessage();
     updatePreviews();
 }
