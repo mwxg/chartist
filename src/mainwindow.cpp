@@ -189,3 +189,19 @@ void MainWindow::updatePlacementActions() {
     startAction->setEnabled(hasCanvas && !running);
     stopAction->setEnabled(running);
 }
+
+void MainWindow::startReconstruction() {
+    QFont glyphFont = font();
+    glyphFont.setPixelSize(48);
+
+    runMask = rasterizeGlyph(QStringLiteral("A"), glyphFont);
+    if (runMask.isNull()) {
+        statusBar()->showMessage(tr("Could not rasterize the glyph."));
+        return;
+    }
+
+    placedGlyphCount = 0;
+    statusBar()->clearMessage();
+    placementTimer->start();
+    updatePlacementActions();
+}
