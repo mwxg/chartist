@@ -27,4 +27,8 @@ private:
     QAction *placeGlyphAction = nullptr;
 
     void placeOneGlyph();
+
+    // apply the best improving glyph placement on the grid and refresh the preview
+    // return true if a glyph was placed
+    bool tryPlaceGlyph(const QImage &mask, QRgb color);
 };

@@ -105,6 +105,7 @@ void MainWindow::openImage() {
     // replace both images after the target and canvas are ready
     targetImage = loadedImage;
     reconstructionImage = blankCanvas;
+    statusBar()->clearMessage();
     placeGlyphAction->setEnabled(true);
     updatePreviews();
 }
@@ -147,11 +148,19 @@ void MainWindow::placeOneGlyph() {
     }
 
     const QRgb black = qRgb(0, 0, 0);
-    if (!placeGlyphOnGrid(targetImage, reconstructionImage, mask, black)) {
-        statusBar()->showMessage(tr("No improving placement found."), 3000);
+    if (!tryPlaceGlyph(mask, black)) {
+        statusBar()->showMessage(tr("No improving placement found."));
         return;
     }
 
     statusBar()->clearMessage();
+}
+
+bool MainWindow::tryPlaceGlyph(const QImage &mask, QRgb color) {
+    if (!placeGlyphOnGrid(targetImage, reconstructionImage, mask, color)) {
+        return false;
+    }
+
     updatePreviews();
+    return true;
 }
