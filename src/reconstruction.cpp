@@ -5,6 +5,22 @@
 #include <QPainter>
 #include <QString>
 
+namespace {
+
+// blend one pixel of bg with one pixel of glyph
+QRgb blendPixel(QRgb background, QRgb color, int alpha) {
+    const int remaining = 255 - alpha;
+
+    // round each blended channel to the nearest integer
+    const int red = (qRed(color) * alpha + qRed(background) * remaining + 127) / 255;
+    const int green = (qGreen(color) * alpha + qGreen(background) * remaining + 127) / 255;
+    const int blue = (qBlue(color) * alpha + qBlue(background) * remaining + 127) / 255;
+
+    return qRgb(red, green, blue);
+}
+
+} // namespace
+
 QImage rasterizeGlyph(const QString &glyph, const QFont &font) {
     if (glyph.isEmpty()) {
         return {};
