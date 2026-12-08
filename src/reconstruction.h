@@ -25,3 +25,11 @@ qint64 scoreGlyphPlacement(
     QRgb color,
     const QPoint &position
 );
+
+// try a small grid and apply the best placement if it improves the match
+bool placeGlyphOnGrid(
+    const QImage &target,
+    QImage &canvas,
+    const QImage &mask,
+    QRgb color
+);

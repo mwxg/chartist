@@ -1,5 +1,7 @@
 #include "reconstruction.h"
 
+#include <algorithm>
+
 #include <QFont>
 #include <QFontMetrics>
 #include <QPainter>
@@ -149,4 +151,55 @@ qint64 scoreGlyphPlacement(
     }
 
     return improvement;
+}
+
+bool placeGlyphOnGrid(
+    const QImage &target,
+    QImage &canvas,
+    const QImage &mask,
+    QRgb color
+) {
+    if (target.isNull() || target.size() != canvas.size()
+        || canvas.format() != QImage::Format_RGB32 || mask.isNull()) {
+        return false;
+    }
+
+    // find the last position where the mask fits on each axis
+    const int maxX = std::max(0, canvas.width() - mask.width());
+    const int maxY = std::max(0, canvas.height() - mask.height());
+
+    // use up to five distinct positions on each axis
+    constexpr int gridIntervals = 4;
+    const int xIntervals = std::min(gridIntervals, maxX);
+    const int yIntervals = std::min(gridIntervals, maxY);
+
+    qint64 bestScore = 0;
+    QPoint bestPosition;
+
+    for (int row = 0; row <= yIntervals; ++row) {
+        const int y = static_cast<int>(
+            qint64(row) * maxY / std::max(1, yIntervals)
+        );
+
+        for (int column = 0; column <= xIntervals; ++column) {
+            const int x = static_cast<int>(
+                qint64(column) * maxX / std::max(1, xIntervals)
+            );
+
+            const QPoint position(x, y);
+            const qint64 score = scoreGlyphPlacement(target, canvas, mask, color, position);
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestPosition = position;
+            }
+        }
+    }
+
+    if (bestScore == 0) {
+        return false;
+    }
+
+    compositeGlyph(canvas, mask, color, bestPosition);
+    return true;
 }
