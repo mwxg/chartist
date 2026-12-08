@@ -19,6 +19,15 @@ QRgb blendPixel(QRgb background, QRgb color, int alpha) {
     return qRgb(red, green, blue);
 }
 
+// how close pixel is to target color
+int squaredRgbError(QRgb pixel, QRgb target) {
+    const int red = qRed(pixel) - qRed(target);
+    const int green = qGreen(pixel) - qGreen(target);
+    const int blue = qBlue(pixel) - qBlue(target);
+
+    return red * red + green * green + blue * blue;
+}
+
 } // namespace
 
 QImage rasterizeGlyph(const QString &glyph, const QFont &font) {
