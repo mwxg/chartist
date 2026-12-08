@@ -255,7 +255,42 @@ bool placeGlyphRandomly(
         }
     }
 
-    if (!best || best->score <= 0) {
+    if (!best) {
+        return false;
+    }
+
+    int step = 8;
+    while (step > 0) {
+        const QPoint offsets[] = {
+            QPoint(-step, 0),
+            QPoint(step, 0),
+            QPoint(0, -step),
+            QPoint(0, step)
+        };
+
+        // compare every neighbor from the same starting position
+        GlyphCandidate next = *best;
+        for (const QPoint &offset : offsets) {
+            const QPoint position = best->position + offset;
+            if (position.x() < 0 || position.x() > maxX
+                || position.y() < 0 || position.y() > maxY) {
+                continue;
+            }
+
+            const auto neighbor = evaluateGlyphPosition(target, canvas, mask, position);
+            if (neighbor && neighbor->score > next.score) {
+                next = *neighbor;
+            }
+        }
+
+        if (next.score > best->score) {
+            best = next;
+        } else {
+            step /= 2;
+        }
+    }
+
+    if (best->score <= 0) {
         return false;
     }
 
