@@ -118,11 +118,13 @@ void MainWindow::openImage() {
 
     blankCanvas.fill(Qt::white);
 
+    stopReconstruction();
+
     // replace both images after the target and canvas are ready
     targetImage = loadedImage;
     reconstructionImage = blankCanvas;
     statusBar()->clearMessage();
-    placeGlyphAction->setEnabled(true);
+    updatePlacementActions();
     updatePreviews();
 }
 
