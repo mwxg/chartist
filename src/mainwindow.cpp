@@ -205,3 +205,33 @@ void MainWindow::startReconstruction() {
     placementTimer->start();
     updatePlacementActions();
 }
+
+void MainWindow::placeNextGlyph() {
+    constexpr int placementLimit = 25;
+
+    if (!tryPlaceGlyph(runMask, qRgb(0, 0, 0))) {
+        stopReconstruction();
+        statusBar()->showMessage(
+            tr("No improving placement found after %n placement(s).", nullptr, placedGlyphCount)
+        );
+        return;
+    }
+
+    ++placedGlyphCount;
+
+    if (placedGlyphCount >= placementLimit) {
+        stopReconstruction();
+        statusBar()->showMessage(
+            tr("Reached the limit of %n placement(s).", nullptr, placedGlyphCount)
+        );
+        return;
+    }
+
+    statusBar()->showMessage(tr("Placed %n glyph(s).", nullptr, placedGlyphCount));
+}
+
+void MainWindow::stopReconstruction() {
+    placementTimer->stop();
+    runMask = QImage();
+    updatePlacementActions();
+}
