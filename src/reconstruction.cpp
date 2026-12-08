@@ -83,6 +83,27 @@ std::optional<QRgb> estimateGlyphColor(
     return qRgb(fitChannel(redSum), fitChannel(greenSum), fitChannel(blueSum));
 }
 
+struct GlyphCandidate {
+    QPoint position;
+    QRgb color;
+    qint64 score;
+};
+
+std::optional<GlyphCandidate> evaluateGlyphPosition(
+    const QImage &target,
+    const QImage &canvas,
+    const QImage &mask,
+    const QPoint &position
+) {
+    const auto color = estimateGlyphColor(target, canvas, mask, position);
+    if (!color) {
+        return std::nullopt;
+    }
+
+    const qint64 score = scoreGlyphPlacement(target, canvas, mask, *color, position);
+    return GlyphCandidate{position, *color, score};
+}
+
 } // namespace
 
 QImage rasterizeGlyph(const QString &glyph, const QFont &font) {
@@ -222,33 +243,22 @@ bool placeGlyphRandomly(
     const int maxY = std::max(0, canvas.height() - mask.height());
     auto &random = *QRandomGenerator::global();
 
-    qint64 bestScore = 0;
-    QPoint bestPosition;
-    QRgb bestColor = 0;
+    std::optional<GlyphCandidate> best;
 
     for (int candidate = 0; candidate < candidateCount; ++candidate) {
         // include the last position on each axis
         const int x = random.bounded(maxX + 1);
         const int y = random.bounded(maxY + 1);
-        const QPoint position(x, y);
-
-        const auto color = estimateGlyphColor(target, canvas, mask, position);
-        if (!color) {
-            continue;
-        }
-
-        const qint64 score = scoreGlyphPlacement(target, canvas, mask, *color, position);
-        if (score > bestScore) {
-            bestScore = score;
-            bestPosition = position;
-            bestColor = *color;
+        const auto sampled = evaluateGlyphPosition(target, canvas, mask, QPoint(x, y));
+        if (sampled && (!best || sampled->score > best->score)) {
+            best = sampled;
         }
     }
 
-    if (bestScore == 0) {
+    if (!best || best->score <= 0) {
         return false;
     }
 
-    compositeGlyph(canvas, mask, bestColor, bestPosition);
+    compositeGlyph(canvas, mask, best->color, best->position);
     return true;
 }
