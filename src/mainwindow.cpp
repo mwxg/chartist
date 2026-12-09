@@ -156,16 +156,13 @@ void MainWindow::resizeEvent(QResizeEvent *event) {
 }
 
 void MainWindow::placeOneGlyph() {
-    QFont glyphFont = font();
-    glyphFont.setPixelSize(48);
-
-    const QImage mask = rasterizeGlyph(QStringLiteral("A"), glyphFont);
-    if (mask.isNull()) {
+    const QList<QImage> masks = makeGlyphMasks();
+    if (masks.isEmpty()) {
         statusBar()->showMessage(tr("Could not rasterize the glyph."), 3000);
         return;
     }
 
-    if (!tryPlaceGlyph(mask)) {
+    if (!tryPlaceGlyph(masks)) {
         statusBar()->showMessage(tr("No improving placement found."));
         return;
     }
@@ -173,10 +170,10 @@ void MainWindow::placeOneGlyph() {
     statusBar()->clearMessage();
 }
 
-bool MainWindow::tryPlaceGlyph(const QImage &mask) {
+bool MainWindow::tryPlaceGlyph(const QList<QImage> &masks) {
     constexpr int candidateCount = 100;
 
-    if (!placeGlyphRandomly(targetImage, reconstructionImage, mask, candidateCount)) {
+    if (!placeGlyphRandomly(targetImage, reconstructionImage, masks, candidateCount)) {
         return false;
     }
 
@@ -194,11 +191,8 @@ void MainWindow::updatePlacementActions() {
 }
 
 void MainWindow::startReconstruction() {
-    QFont glyphFont = font();
-    glyphFont.setPixelSize(48);
-
-    runMask = rasterizeGlyph(QStringLiteral("A"), glyphFont);
-    if (runMask.isNull()) {
+    runMasks = makeGlyphMasks();
+    if (runMasks.isEmpty()) {
         statusBar()->showMessage(tr("Could not rasterize the glyph."));
         return;
     }
@@ -212,7 +206,7 @@ void MainWindow::startReconstruction() {
 void MainWindow::placeNextGlyph() {
     constexpr int placementLimit = 100;
 
-    if (!tryPlaceGlyph(runMask)) {
+    if (!tryPlaceGlyph(runMasks)) {
         stopReconstruction();
         statusBar()->showMessage(
             tr("No improving placement found after %n placement(s).", nullptr, placedGlyphCount)
@@ -235,6 +229,24 @@ void MainWindow::placeNextGlyph() {
 
 void MainWindow::stopReconstruction() {
     placementTimer->stop();
-    runMask = QImage();
+    runMasks.clear();
     updatePlacementActions();
+}
+
+QList<QImage> MainWindow::makeGlyphMasks() const {
+    constexpr int minGlyphPixels = 4;
+    constexpr int maxGlyphPixels = 1024;
+
+    QList<QImage> masks;
+    QFont glyphFont = font();
+
+    for (int pixelSize = minGlyphPixels; pixelSize <= maxGlyphPixels; pixelSize++) {
+        glyphFont.setPixelSize(pixelSize);
+        const QImage mask = rasterizeGlyph(QStringLiteral("M"), glyphFont);
+        if (!mask.isNull()) {
+            masks.append(mask);
+        }
+    }
+
+    return masks;
 }

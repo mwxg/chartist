@@ -230,28 +230,32 @@ qint64 scoreGlyphPlacement(
 bool placeGlyphRandomly(
     const QImage &target,
     QImage &canvas,
-    const QImage &mask,
+    const QList<QImage> &masks,
     int candidateCount
 ) {
     if (target.isNull() || target.size() != canvas.size()
-        || canvas.format() != QImage::Format_RGB32 || mask.isNull()
+        || canvas.format() != QImage::Format_RGB32 || masks.isEmpty()
         || candidateCount <= 0) {
         return false;
     }
 
-    const int maxX = std::max(0, canvas.width() - mask.width());
-    const int maxY = std::max(0, canvas.height() - mask.height());
     auto &random = *QRandomGenerator::global();
 
     std::optional<GlyphCandidate> best;
+    const QImage *bestMask = nullptr;
 
     for (int candidate = 0; candidate < candidateCount; ++candidate) {
+        const QImage &mask = masks.at(random.bounded(static_cast<quint64>(masks.size())));
+        const int maxX = std::max(0, canvas.width() - mask.width());
+        const int maxY = std::max(0, canvas.height() - mask.height());
+
         // include the last position on each axis
         const int x = random.bounded(maxX + 1);
         const int y = random.bounded(maxY + 1);
         const auto sampled = evaluateGlyphPosition(target, canvas, mask, QPoint(x, y));
         if (sampled && (!best || sampled->score > best->score)) {
             best = sampled;
+            bestMask = &mask;
         }
     }
 
@@ -259,6 +263,10 @@ bool placeGlyphRandomly(
         return false;
     }
 
+    // refine position using the winning size
+    const QImage &mask = *bestMask;
+    const int maxX = std::max(0, canvas.width() - mask.width());
+    const int maxY = std::max(0, canvas.height() - mask.height());
     int step = 8;
     while (step > 0) {
         const QPoint offsets[] = {

@@ -2,6 +2,7 @@
 
 #include <QMainWindow>
 #include <QImage>
+#include <QList>
 
 class QLabel;
 class QResizeEvent;
@@ -29,15 +30,16 @@ private:
 
     void placeOneGlyph();
 
-    // apply the best improving glyph placement on the grid and refresh the preview
+    QList<QImage> makeGlyphMasks() const;
+    // apply an improving glyph placement and refresh the preview
     // return true if a glyph was placed
-    bool tryPlaceGlyph(const QImage &mask);
+    bool tryPlaceGlyph(const QList<QImage> &masks);
 
     QAction *startAction = nullptr;
     QAction *stopAction = nullptr;
     QTimer *placementTimer = nullptr;
 
-    QImage runMask;
+    QList<QImage> runMasks;
     int placedGlyphCount = 0;
 
     void startReconstruction();
