@@ -7,7 +7,9 @@
 #include <QWidget>
 #include <QLabel>
 #include <QAction>
+#include <QDockWidget>
 #include <QFileDialog>
+#include <QFormLayout>
 #include <QImageReader>
 #include <QKeySequence>
 #include <QMenu>
@@ -15,6 +17,7 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QFont>
+#include <QSpinBox>
 #include <QStatusBar>
 #include <QTimer>
 
@@ -77,6 +80,27 @@ MainWindow::MainWindow() {
         statusBar()->showMessage(tr("Stopped after %n placements(s).", nullptr, placedGlyphCount));
     });
     connect(placementTimer, &QTimer::timeout, this, &MainWindow::placeNextGlyph);
+
+    auto *settingsDock = new QDockWidget(tr("Reconstruction Settings"), this);
+    auto *settingsPanel = new QWidget(settingsDock);
+    auto *settingsLayout = new QFormLayout(settingsPanel);
+
+    candidateCountSpinBox = new QSpinBox(settingsPanel);
+    candidateCountSpinBox->setRange(1, 1000);
+    candidateCountSpinBox->setValue(100);
+    settingsLayout->addRow(tr("Candidates per glyph"), candidateCountSpinBox);
+
+    placementLimitSpinBox = new QSpinBox(settingsPanel);
+    placementLimitSpinBox->setRange(1, 10000);
+    placementLimitSpinBox->setValue(100);
+    settingsLayout->addRow(tr("Glyphs per run"), placementLimitSpinBox);
+
+    settingsDock->setWidget(settingsPanel);
+    addDockWidget(Qt::RightDockWidgetArea, settingsDock);
+
+    auto *toggleSettingsAction = settingsDock->toggleViewAction();
+    toggleSettingsAction->setText(tr("Settings Panel"));
+    reconstructionMenu->addAction(toggleSettingsAction);
 
     updatePlacementActions();
 }
@@ -209,7 +233,7 @@ void MainWindow::placeOneGlyph() {
 }
 
 bool MainWindow::tryPlaceGlyph(const QList<QImage> &masks) {
-    constexpr int candidateCount = 100;
+    const int candidateCount = candidateCountSpinBox->value();
 
     if (!placeGlyphRandomly(targetImage, reconstructionImage, masks, candidateCount)) {
         return false;
@@ -226,6 +250,8 @@ void MainWindow::updatePlacementActions() {
     placeGlyphAction->setEnabled(hasCanvas && !running);
     startAction->setEnabled(hasCanvas && !running);
     stopAction->setEnabled(running);
+    candidateCountSpinBox->setEnabled(!running);
+    placementLimitSpinBox->setEnabled(!running);
 }
 
 void MainWindow::startReconstruction() {
@@ -242,7 +268,7 @@ void MainWindow::startReconstruction() {
 }
 
 void MainWindow::placeNextGlyph() {
-    constexpr int placementLimit = 100;
+    const int placementLimit = placementLimitSpinBox->value();
 
     if (!tryPlaceGlyph(runMasks)) {
         stopReconstruction();

@@ -7,6 +7,7 @@
 class QLabel;
 class QResizeEvent;
 class QAction;
+class QSpinBox;
 class QTimer;
 
 class MainWindow : public QMainWindow {
@@ -39,6 +40,8 @@ private:
     QAction *startAction = nullptr;
     QAction *stopAction = nullptr;
     QTimer *placementTimer = nullptr;
+    QSpinBox *candidateCountSpinBox = nullptr;
+    QSpinBox *placementLimitSpinBox = nullptr;
 
     QList<QImage> runMasks;
     int placedGlyphCount = 0;
