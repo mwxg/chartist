@@ -134,7 +134,26 @@ void MainWindow::openImage() {
         return;
     }
 
-    blankCanvas.fill(Qt::white);
+    qint64 redSum = 0;
+    qint64 greenSum = 0;
+    qint64 blueSum = 0;
+
+    for (int y = 0; y < workingImage.height(); ++y) {
+        for (int x = 0; x < workingImage.width(); ++x) {
+            const QRgb pixel = workingImage.pixelColor(x, y).rgb();
+            redSum += qRed(pixel);
+            greenSum += qGreen(pixel);
+            blueSum += qBlue(pixel);
+        }
+    }
+
+    const qint64 pixelCount = qint64(workingImage.width()) * workingImage.height();
+
+    // round each channel average to the nearest integer
+    const int red = static_cast<int>((redSum + pixelCount / 2) / pixelCount);
+    const int green = static_cast<int>((greenSum + pixelCount / 2) / pixelCount);
+    const int blue = static_cast<int>((blueSum + pixelCount / 2) / pixelCount);
+    blankCanvas.fill(qRgb(red, green, blue));
 
     stopReconstruction();
 
