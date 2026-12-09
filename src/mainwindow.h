@@ -23,6 +23,7 @@ private:
     void openImage();
     void updatePreviews();
 
+    QImage originalTargetImage;
     QImage targetImage;
     QImage reconstructionImage;
 

@@ -99,31 +99,32 @@ void MainWindow::openImage() {
     // respect the orientation stored in the image metadata
     reader.setAutoTransform(true);
     
-    QImage loadedImage = reader.read();
+    const QImage originalImage = reader.read();
 
-    if (loadedImage.isNull()) {
+    if (originalImage.isNull()) {
         QMessageBox::warning(this, tr("Could not open image"), reader.errorString());
         return;
     }
 
     constexpr int maxWorkingEdge = 512;
+    QImage workingImage = originalImage;
 
-    if (loadedImage.width() > maxWorkingEdge || loadedImage.height() > maxWorkingEdge) {
+    if (originalImage.width() > maxWorkingEdge || originalImage.height() > maxWorkingEdge) {
         // fit the target within the working resolution
-        loadedImage = loadedImage.scaled(
+        workingImage = originalImage.scaled(
             maxWorkingEdge,
             maxWorkingEdge,
             Qt::KeepAspectRatio,
             Qt::SmoothTransformation
         );
 
-        if (loadedImage.isNull()) {
+        if (workingImage.isNull()) {
             QMessageBox::warning(this, tr("Could not resize image"), tr("The working image could not be created."));
             return;
         }
     }
 
-    QImage blankCanvas(loadedImage.size(), QImage::Format_RGB32);
+    QImage blankCanvas(workingImage.size(), QImage::Format_RGB32);
     if (blankCanvas.isNull()) {
         QMessageBox::warning(
             this,
@@ -137,8 +138,9 @@ void MainWindow::openImage() {
 
     stopReconstruction();
 
-    // replace both images after the target and canvas are ready
-    targetImage = loadedImage;
+    // replace the preview source and working images together
+    originalTargetImage = originalImage;
+    targetImage = workingImage;
     reconstructionImage = blankCanvas;
     statusBar()->clearMessage();
     updatePlacementActions();
@@ -146,7 +148,7 @@ void MainWindow::openImage() {
 }
 
 void MainWindow::updatePreviews() {
-    if (targetImage.isNull()) {
+    if (originalTargetImage.isNull()) {
         return;
     }
 
@@ -159,7 +161,7 @@ void MainWindow::updatePreviews() {
         return;
     }
 
-    targetPreview->setPixmap(QPixmap::fromImage(targetImage.scaled(
+    targetPreview->setPixmap(QPixmap::fromImage(originalTargetImage.scaled(
         previewSize, Qt::KeepAspectRatio, Qt::SmoothTransformation
     )));
     reconstructionPreview->setPixmap(QPixmap::fromImage(reconstructionImage.scaled(
