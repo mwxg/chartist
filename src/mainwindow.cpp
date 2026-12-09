@@ -235,7 +235,7 @@ void MainWindow::stopReconstruction() {
 
 QList<QImage> MainWindow::makeGlyphMasks() const {
     constexpr int minGlyphPixels = 4;
-    constexpr int maxGlyphPixels = 1024;
+    constexpr int maxGlyphPixels = 256;
 
     QList<QImage> masks;
     QFont glyphFont = font();
