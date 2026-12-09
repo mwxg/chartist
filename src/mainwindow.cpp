@@ -99,11 +99,28 @@ void MainWindow::openImage() {
     // respect the orientation stored in the image metadata
     reader.setAutoTransform(true);
     
-    const QImage loadedImage = reader.read();
+    QImage loadedImage = reader.read();
 
     if (loadedImage.isNull()) {
         QMessageBox::warning(this, tr("Could not open image"), reader.errorString());
         return;
+    }
+
+    constexpr int maxWorkingEdge = 512;
+
+    if (loadedImage.width() > maxWorkingEdge || loadedImage.height() > maxWorkingEdge) {
+        // fit the target within the working resolution
+        loadedImage = loadedImage.scaled(
+            maxWorkingEdge,
+            maxWorkingEdge,
+            Qt::KeepAspectRatio,
+            Qt::SmoothTransformation
+        );
+
+        if (loadedImage.isNull()) {
+            QMessageBox::warning(this, tr("Could not resize image"), tr("The working image could not be created."));
+            return;
+        }
     }
 
     QImage blankCanvas(loadedImage.size(), QImage::Format_RGB32);
