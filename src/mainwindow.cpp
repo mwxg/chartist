@@ -351,7 +351,7 @@ QList<QImage> MainWindow::makeGlyphMasks() const {
 
     for (int pixelSize = minGlyphPixels; pixelSize <= maxGlyphPixels; pixelSize++) {
         glyphFont.setPixelSize(pixelSize);
-        const QImage mask = rasterizeGlyph(QStringLiteral("M"), glyphFont);
+        const QImage mask = rasterizeGlyph(QStringLiteral("我"), glyphFont);
         if (!mask.isNull()) {
             masks.append(mask);
         }
