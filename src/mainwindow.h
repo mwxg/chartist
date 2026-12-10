@@ -35,9 +35,6 @@ private:
     void placeOneGlyph();
 
     QList<QImage> makeGlyphMasks() const;
-    // apply an improving glyph placement and refresh the preview
-    // return true if a glyph was placed
-    bool tryPlaceGlyph(const QList<QImage> &masks);
 
     QAction *startAction = nullptr;
     QAction *stopAction = nullptr;
@@ -55,9 +52,11 @@ private:
 
     QFuture<QImage> launchGlyphPlacement(const QList<QImage> &masks);
 
-    QFutureWatcher<QImage> *manualPlacementWatcher = nullptr;
-    bool manualPlacementPending = false;
-    bool discardManualPlacement = false;
+    QFutureWatcher<QImage> *placementWatcher = nullptr;
+    bool reconstructionRunning = false;
+    bool placementPending = false;
+    bool discardPlacement = false;
 
-    void finishManualPlacement();
+    void beginPlacement(const QList<QImage> &masks);
+    void finishPlacement();
 };

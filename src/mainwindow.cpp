@@ -74,6 +74,7 @@ MainWindow::MainWindow() {
 
     placementTimer = new QTimer(this);
     placementTimer->setInterval(100);
+    placementTimer->setSingleShot(true);
 
     connect(startAction, &QAction::triggered, this, &MainWindow::startReconstruction);
     connect(stopAction, &QAction::triggered, this, [this] {
@@ -103,12 +104,12 @@ MainWindow::MainWindow() {
     toggleSettingsAction->setText(tr("Settings Panel"));
     reconstructionMenu->addAction(toggleSettingsAction);
 
-    manualPlacementWatcher = new QFutureWatcher<QImage>(this);
+    placementWatcher = new QFutureWatcher<QImage>(this);
     connect(
-        manualPlacementWatcher,
+        placementWatcher,
         &QFutureWatcher<QImage>::finished,
         this,
-        &MainWindow::finishManualPlacement
+        &MainWindow::finishPlacement
     );
 
     updatePlacementActions();
@@ -189,7 +190,6 @@ void MainWindow::openImage() {
     blankCanvas.fill(qRgb(red, green, blue));
 
     stopReconstruction();
-    discardManualPlacement = manualPlacementPending;
 
     // replace the preview source and working images together
     originalTargetImage = originalImage;
@@ -234,42 +234,57 @@ void MainWindow::placeOneGlyph() {
         return;
     }
 
-    manualPlacementPending = true;
-    discardManualPlacement = false;
     statusBar()->showMessage(tr("Searching for a glyph placement…"));
-    updatePlacementActions();
-
-    manualPlacementWatcher->setFuture(launchGlyphPlacement(masks));
+    beginPlacement(masks);
 }
 
-void MainWindow::finishManualPlacement() {
-    manualPlacementPending = false;
+void MainWindow::beginPlacement(const QList<QImage> &masks) {
+    placementPending = true;
+    discardPlacement = false;
     updatePlacementActions();
 
-    if (discardManualPlacement) {
+    placementWatcher->setFuture(launchGlyphPlacement(masks));
+}
+
+void MainWindow::finishPlacement() {
+    placementPending = false;
+    updatePlacementActions();
+
+    if (discardPlacement) {
         return;
     }
 
-    const QImage result = manualPlacementWatcher->result();
+    const QImage result = placementWatcher->result();
     if (result.isNull()) {
-        statusBar()->showMessage(tr("No improving placement found."));
+        if (reconstructionRunning) {
+            stopReconstruction();
+            statusBar()->showMessage(
+                tr("No improving placement found after %n placement(s).", nullptr, placedGlyphCount)
+            );
+        } else {
+            statusBar()->showMessage(tr("No improving placement found."));
+        }
         return;
     }
 
     reconstructionImage = result;
-    statusBar()->clearMessage();
     updatePreviews();
-}
-
-bool MainWindow::tryPlaceGlyph(const QList<QImage> &masks) {
-    const int candidateCount = candidateCountSpinBox->value();
-
-    if (!placeGlyphRandomly(targetImage, reconstructionImage, masks, candidateCount)) {
-        return false;
+    if (!reconstructionRunning) {
+        statusBar()->clearMessage();
+        return;
     }
 
-    updatePreviews();
-    return true;
+    ++placedGlyphCount;
+    if (placedGlyphCount >= placementLimitSpinBox->value()) {
+        stopReconstruction();
+        statusBar()->showMessage(
+            tr("Reached the limit of %n placement(s).", nullptr, placedGlyphCount)
+        );
+        return;
+    }
+
+    statusBar()->showMessage(tr("Placed %n glyph(s).", nullptr, placedGlyphCount));
+    placementTimer->start();
 }
 
 QFuture<QImage> MainWindow::launchGlyphPlacement(const QList<QImage> &masks) {
@@ -288,8 +303,8 @@ QFuture<QImage> MainWindow::launchGlyphPlacement(const QList<QImage> &masks) {
 
 void MainWindow::updatePlacementActions() {
     const bool hasCanvas = !reconstructionImage.isNull();
-    const bool running = placementTimer->isActive();
-    const bool busy = running || manualPlacementPending;
+    const bool running = reconstructionRunning;
+    const bool busy = running || placementPending;
 
     placeGlyphAction->setEnabled(hasCanvas && !busy);
     startAction->setEnabled(hasCanvas && !busy);
@@ -306,37 +321,23 @@ void MainWindow::startReconstruction() {
     }
 
     placedGlyphCount = 0;
+    reconstructionRunning = true;
     statusBar()->clearMessage();
     placementTimer->start();
     updatePlacementActions();
 }
 
 void MainWindow::placeNextGlyph() {
-    const int placementLimit = placementLimitSpinBox->value();
-
-    if (!tryPlaceGlyph(runMasks)) {
-        stopReconstruction();
-        statusBar()->showMessage(
-            tr("No improving placement found after %n placement(s).", nullptr, placedGlyphCount)
-        );
-        return;
+    if (reconstructionRunning && !placementPending) {
+        beginPlacement(runMasks);
     }
-
-    ++placedGlyphCount;
-
-    if (placedGlyphCount >= placementLimit) {
-        stopReconstruction();
-        statusBar()->showMessage(
-            tr("Reached the limit of %n placement(s).", nullptr, placedGlyphCount)
-        );
-        return;
-    }
-
-    statusBar()->showMessage(tr("Placed %n glyph(s).", nullptr, placedGlyphCount));
 }
 
 void MainWindow::stopReconstruction() {
     placementTimer->stop();
+    reconstructionRunning = false;
+    // keep the worker's result off a stopped or replaced canvas
+    discardPlacement = placementPending;
     runMasks.clear();
     updatePlacementActions();
 }
