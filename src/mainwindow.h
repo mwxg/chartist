@@ -4,6 +4,7 @@
 #include <QImage>
 #include <QList>
 #include <QFuture>
+#include <QFutureWatcher>
 
 class QLabel;
 class QResizeEvent;
@@ -53,4 +54,10 @@ private:
     void updatePlacementActions();
 
     QFuture<QImage> launchGlyphPlacement(const QList<QImage> &masks);
+
+    QFutureWatcher<QImage> *manualPlacementWatcher = nullptr;
+    bool manualPlacementPending = false;
+    bool discardManualPlacement = false;
+
+    void finishManualPlacement();
 };

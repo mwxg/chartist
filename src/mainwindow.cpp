@@ -103,6 +103,14 @@ MainWindow::MainWindow() {
     toggleSettingsAction->setText(tr("Settings Panel"));
     reconstructionMenu->addAction(toggleSettingsAction);
 
+    manualPlacementWatcher = new QFutureWatcher<QImage>(this);
+    connect(
+        manualPlacementWatcher,
+        &QFutureWatcher<QImage>::finished,
+        this,
+        &MainWindow::finishManualPlacement
+    );
+
     updatePlacementActions();
 }
 
@@ -181,6 +189,7 @@ void MainWindow::openImage() {
     blankCanvas.fill(qRgb(red, green, blue));
 
     stopReconstruction();
+    discardManualPlacement = manualPlacementPending;
 
     // replace the preview source and working images together
     originalTargetImage = originalImage;
@@ -225,12 +234,31 @@ void MainWindow::placeOneGlyph() {
         return;
     }
 
-    if (!tryPlaceGlyph(masks)) {
+    manualPlacementPending = true;
+    discardManualPlacement = false;
+    statusBar()->showMessage(tr("Searching for a glyph placement…"));
+    updatePlacementActions();
+
+    manualPlacementWatcher->setFuture(launchGlyphPlacement(masks));
+}
+
+void MainWindow::finishManualPlacement() {
+    manualPlacementPending = false;
+    updatePlacementActions();
+
+    if (discardManualPlacement) {
+        return;
+    }
+
+    const QImage result = manualPlacementWatcher->result();
+    if (result.isNull()) {
         statusBar()->showMessage(tr("No improving placement found."));
         return;
     }
 
+    reconstructionImage = result;
     statusBar()->clearMessage();
+    updatePreviews();
 }
 
 bool MainWindow::tryPlaceGlyph(const QList<QImage> &masks) {
@@ -261,12 +289,13 @@ QFuture<QImage> MainWindow::launchGlyphPlacement(const QList<QImage> &masks) {
 void MainWindow::updatePlacementActions() {
     const bool hasCanvas = !reconstructionImage.isNull();
     const bool running = placementTimer->isActive();
+    const bool busy = running || manualPlacementPending;
 
-    placeGlyphAction->setEnabled(hasCanvas && !running);
-    startAction->setEnabled(hasCanvas && !running);
+    placeGlyphAction->setEnabled(hasCanvas && !busy);
+    startAction->setEnabled(hasCanvas && !busy);
     stopAction->setEnabled(running);
-    candidateCountSpinBox->setEnabled(!running);
-    placementLimitSpinBox->setEnabled(!running);
+    candidateCountSpinBox->setEnabled(!busy);
+    placementLimitSpinBox->setEnabled(!busy);
 }
 
 void MainWindow::startReconstruction() {
