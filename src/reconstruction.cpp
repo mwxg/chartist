@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QString>
 #include <QRandomGenerator>
+#include <QTransform>
 
 namespace {
 
@@ -242,10 +243,24 @@ bool placeGlyphRandomly(
     auto &random = *QRandomGenerator::global();
 
     std::optional<GlyphCandidate> best;
-    const QImage *bestMask = nullptr;
+    QImage bestMask;
 
     for (int candidate = 0; candidate < candidateCount; ++candidate) {
-        const QImage &mask = masks.at(random.bounded(static_cast<quint64>(masks.size())));
+        const QImage &baseMask = masks.at(random.bounded(static_cast<quint64>(masks.size())));
+        const int angle = random.bounded(360);
+
+        QImage mask = baseMask;
+        if (angle != 0) {
+            QTransform rotation;
+            rotation.rotate(angle);
+            mask = baseMask.transformed(rotation, Qt::SmoothTransformation);
+        }
+
+        if (mask.isNull()) {
+            continue;
+        }
+
+        // choose a position using the rotated mask dimensions
         const int maxX = std::max(0, canvas.width() - mask.width());
         const int maxY = std::max(0, canvas.height() - mask.height());
 
@@ -255,7 +270,7 @@ bool placeGlyphRandomly(
         const auto sampled = evaluateGlyphPosition(target, canvas, mask, QPoint(x, y));
         if (sampled && (!best || sampled->score > best->score)) {
             best = sampled;
-            bestMask = &mask;
+            bestMask = mask;
         }
     }
 
@@ -263,8 +278,8 @@ bool placeGlyphRandomly(
         return false;
     }
 
-    // refine position using the winning size
-    const QImage &mask = *bestMask;
+    // refine position using the winning size and angle
+    const QImage &mask = bestMask;
     const int maxX = std::max(0, canvas.width() - mask.width());
     const int maxY = std::max(0, canvas.height() - mask.height());
     int step = 8;

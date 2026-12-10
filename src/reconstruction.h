@@ -27,7 +27,7 @@ qint64 scoreGlyphPlacement(
     const QPoint &position
 );
 
-// sample masks and positions and apply the best improving placement
+// sample masks, angles, and positions and apply the best improving placement
 bool placeGlyphRandomly(
     const QImage &target,
     QImage &canvas,
