@@ -89,12 +89,12 @@ MainWindow::MainWindow() {
 
     candidateCountSpinBox = new QSpinBox(settingsPanel);
     candidateCountSpinBox->setRange(1, 1000);
-    candidateCountSpinBox->setValue(100);
+    candidateCountSpinBox->setValue(200);
     settingsLayout->addRow(tr("Candidates per glyph"), candidateCountSpinBox);
 
     placementLimitSpinBox = new QSpinBox(settingsPanel);
     placementLimitSpinBox->setRange(1, 10000);
-    placementLimitSpinBox->setValue(100);
+    placementLimitSpinBox->setValue(1000);
     settingsLayout->addRow(tr("Glyphs per run"), placementLimitSpinBox);
 
     settingsDock->setWidget(settingsPanel);
