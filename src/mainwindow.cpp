@@ -20,6 +20,7 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTimer>
+#include <QtConcurrentRun>
 
 MainWindow::MainWindow() {
     setWindowTitle(QApplication::applicationName());
@@ -241,6 +242,20 @@ bool MainWindow::tryPlaceGlyph(const QList<QImage> &masks) {
 
     updatePreviews();
     return true;
+}
+
+QFuture<QImage> MainWindow::launchGlyphPlacement(const QList<QImage> &masks) {
+    const int candidateCount = candidateCountSpinBox->value();
+
+    return QtConcurrent::run(
+        [target = targetImage, canvas = reconstructionImage, masks, candidateCount]() mutable {
+            if (!placeGlyphRandomly(target, canvas, masks, candidateCount)) {
+                return QImage{};
+            }
+
+            return canvas;
+        }
+    );
 }
 
 void MainWindow::updatePlacementActions() {

@@ -3,6 +3,7 @@
 #include <QMainWindow>
 #include <QImage>
 #include <QList>
+#include <QFuture>
 
 class QLabel;
 class QResizeEvent;
@@ -50,4 +51,6 @@ private:
     void stopReconstruction();
     void placeNextGlyph();
     void updatePlacementActions();
+
+    QFuture<QImage> launchGlyphPlacement(const QList<QImage> &masks);
 };
