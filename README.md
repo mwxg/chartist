@@ -1,22 +1,23 @@
 ﻿# Chartist
 
-Chartist is a C++ desktop app in development that reconstructs a still image by layering colored characters on a canvas. Inspired by Geometrize, it will build the approximation one glyph at a time and update the preview after each placement so you can watch the image take shape. Each glyph can have its own position, size, and rotation, and glyphs can overlap.
+Chartist is a C++ desktop app that approximates a still image by layering colored glyphs. Inspired by Geometrize, it builds the reconstruction one glyph at a time and shows the result alongside the target after each placement.
 
-The first implementation will use Latin letters and special characters such as punctuation and symbols. Additional character sets are planned for later.
+The current prototype uses one glyph per reconstruction. The character is set in the source code and currently defaults to `我`. Each placement can vary in position, size, rotation, and color. Chartist uses C++20, Qt 6 Widgets, Qt Concurrent, and CMake, with Windows and MSVC 2022 x64 as the initial development target.
 
-## Project status
+## Use Chartist
 
-The current prototype opens a Qt window with an ASCII preview placeholder from the earlier project concept. Image loading, glyph placement, and the progressive preview are planned features. The project uses C++20, Qt 6 Widgets, and CMake, with Windows and MSVC 2022 x64 as the initial development target.
+1. Choose **File → Open Image…** or press **Ctrl+O**. The **Target** pane displays a preview from the original image. Chartist scales its working copy down to at most 512 pixels on the longest edge, preserving the aspect ratio. The reconstruction canvas uses the working copy’s dimensions and starts with its average RGB color.
+2. Use **Reconstruction → Place One Glyph** to try a single placement, or click **Start** in the sidebar to run placements automatically. **Stop** keeps the glyphs already drawn. Opening another image stops the current run and initializes a new canvas.
+3. Adjust **Candidates per glyph** (default 200) to control how many random candidates each search tries before hill climbing. **Glyphs per run** (default 1,000) caps the number of successful placements after each click of **Start**. A run also stops if a search finds no improving placement. Use **Reconstruction → Settings Panel** to show or hide the sidebar.
 
-## How reconstruction will work
+## How reconstruction works
 
-1. Load a target image and start with a blank canvas of the same size.
-2. Rasterize font glyphs into reusable alpha masks that describe how much of each pixel a glyph covers.
-3. Generate candidate placements and use hill climbing to refine them. Test changes to the character, position, size, and rotation, and fit the candidate's color to the target pixels it covers.
-4. Score each candidate by how much it reduces the squared color error in the pixels it affects.
-5. Blend the best candidate into the canvas if it improves the match, refresh the preview, and repeat until the character limit is reached or the search finds no improvement.
+1. Qt rasterizes the glyph into reusable alpha masks at font sizes from 4 to 256 pixels. An automatic run builds the masks once and reuses them across placements.
+2. Each candidate picks a random mask, rotates it by an integer angle from 0° through 359°, and samples a position using the rotated mask’s dimensions.
+3. Chartist fits a single RGB color to the pixels under the rotated mask. The fit accounts for the current canvas color and how much of each pixel the glyph covers. The scorer measures how much the placement would reduce squared RGB error.
+4. Hill climbing refines the best sampled position with progressively smaller moves, refitting the color at each position. If the final score is positive, Chartist blends the glyph into the canvas.
 
-Caching glyph masks avoids repeated font rasterization. Scoring only affected pixels and compositing into a persistent image buffer lets Chartist build on previous placements without redrawing them at each step. Implementing the optimizer and pixel compositing in C++ is part of the learning goal for the project.
+Manual and automatic placement both run the search on a background thread. The UI applies one result at a time and refreshes the preview before an automatic run schedules its next placement.
 
 ## Build and run on Windows
 
