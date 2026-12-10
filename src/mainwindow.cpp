@@ -18,8 +18,10 @@
 #include <QPixmap>
 #include <QFont>
 #include <QSpinBox>
+#include <QSizePolicy>
 #include <QStatusBar>
 #include <QTimer>
+#include <QToolButton>
 #include <QtConcurrentRun>
 
 MainWindow::MainWindow() {
@@ -85,7 +87,9 @@ MainWindow::MainWindow() {
 
     auto *settingsDock = new QDockWidget(tr("Reconstruction Settings"), this);
     auto *settingsPanel = new QWidget(settingsDock);
-    auto *settingsLayout = new QFormLayout(settingsPanel);
+    auto *sidebarLayout = new QVBoxLayout(settingsPanel);
+    auto *settingsLayout = new QFormLayout;
+    sidebarLayout->addLayout(settingsLayout);
 
     candidateCountSpinBox = new QSpinBox(settingsPanel);
     candidateCountSpinBox->setRange(1, 1000);
@@ -96,6 +100,19 @@ MainWindow::MainWindow() {
     placementLimitSpinBox->setRange(1, 10000);
     placementLimitSpinBox->setValue(1000);
     settingsLayout->addRow(tr("Glyphs per run"), placementLimitSpinBox);
+
+    auto *startButton = new QToolButton(settingsPanel);
+    startButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    startButton->setDefaultAction(startAction);
+    startButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    sidebarLayout->addWidget(startButton);
+
+    auto *stopButton = new QToolButton(settingsPanel);
+    stopButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    stopButton->setDefaultAction(stopAction);
+    stopButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    sidebarLayout->addWidget(stopButton);
+    sidebarLayout->addStretch();
 
     settingsDock->setWidget(settingsPanel);
     addDockWidget(Qt::RightDockWidgetArea, settingsDock);
